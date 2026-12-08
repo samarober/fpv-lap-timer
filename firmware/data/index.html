@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0f172a">
+  <title>Helicrono · FPV Lap Timer</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <span class="header-title">HELICRONO</span>
+      <span id="connStatus" class="conn conn-off" title="Conexión con el cronómetro">●</span>
+    </header>
+
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="tab-timing">Cronometraje</button>
+      <button class="tab-btn" data-tab="tab-calib">Calibración</button>
+      <button class="tab-btn" data-tab="tab-config">Ajustes</button>
+    </nav>
+
+    <!-- CRONOMETRAJE -->
+    <section id="tab-timing" class="tab-content active">
+      <button id="btnAudioBanner" class="btn btn-audio">🔇 Toca para activar audio y voz</button>
+
+      <div class="card">
+        <div id="displayPilot" class="pilot-name">PILOTO</div>
+        <div id="displayHeat" class="heat-label">Manga 1</div>
+        <div id="raceState" class="race-state">Esperando salida…</div>
+
+        <div class="grid-2">
+          <div id="boxLast" class="stat-box">
+            <div class="stat-label">Última vuelta</div>
+            <div id="lastLap" class="stat-val val-current">--.--</div>
+            <div id="deltaLap" class="delta">-</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Récord absoluto</div>
+            <div id="bestLap" class="stat-val val-best">--.--</div>
+            <div id="bestLapHeat" class="delta muted">🥇</div>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="stat-box small"><div class="stat-label">Media</div><div id="avgLap" class="stat-small">--.--</div></div>
+          <div class="stat-box small"><div class="stat-label">Consist.</div><div id="consistency" class="stat-small">--%</div></div>
+          <div class="stat-box small"><div class="stat-label">Vuelo</div><div id="totalTime" class="stat-small">0s</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="flex-row">
+          <span class="muted bold">Vueltas de esta manga</span>
+          <span id="lapCount" class="lap-count">0</span>
+        </div>
+        <table>
+          <thead><tr><th>#</th><th>Tiempo (s)</th><th class="right">Pico RSSI</th></tr></thead>
+          <tbody id="lapHistory"></tbody>
+        </table>
+
+        <div class="grid-2 mt">
+          <button id="btnNextHeat" class="btn btn-primary">Siguiente manga</button>
+          <button id="btnResetAll" class="btn btn-danger">Borrar todo</button>
+        </div>
+        <button id="btnExport" class="btn btn-success">📥 Exportar historial (CSV)</button>
+      </div>
+    </section>
+
+    <!-- CALIBRACIÓN -->
+    <section id="tab-calib" class="tab-content">
+      <div class="card">
+        <h3>Osciloscopio RSSI</h3>
+        <div class="flex-row small-text muted">
+          <span>Señal filtrada en vivo</span>
+          <span>Actual: <b id="rawRssi" class="rssi-now">0</b> · Pico: <b id="peakRssi">0</b></span>
+        </div>
+        <canvas id="rssiChart" width="400" height="140"></canvas>
+        <div class="legend">
+          <span class="c-success">― Umbral entrada</span>
+          <span class="c-danger">― Umbral salida</span>
+        </div>
+        <button id="btnResetPeak" class="btn btn-audio">Reiniciar pico</button>
+      </div>
+
+      <div class="card">
+        <h3>Sensibilidad</h3>
+        <div class="flex-row"><span class="bold">Umbral ENTRADA</span><span id="valEnter" class="c-success val">-</span></div>
+        <input type="range" id="slEnter" min="300" max="4095" step="10">
+
+        <div class="flex-row"><span class="bold">Umbral SALIDA</span><span id="valExit" class="c-danger val">-</span></div>
+        <input type="range" id="slExit" min="200" max="4000" step="10">
+
+        <div class="flex-row"><span class="bold">Tiempo mín. vuelta</span><span id="valMinLap" class="c-primary val">-</span></div>
+        <input type="range" id="slMinLap" min="1000" max="15000" step="100">
+
+        <div class="flex-row"><span class="bold">Anti-dobles (retardo salida)</span><span id="valExitDelay" class="c-primary val">-</span></div>
+        <input type="range" id="slExitDelay" min="0" max="2000" step="50">
+
+        <p class="hint">Los ajustes se guardan en el cronómetro y se sincronizan con todos los móviles conectados.</p>
+      </div>
+    </section>
+
+    <!-- AJUSTES -->
+    <section id="tab-config" class="tab-content">
+      <div class="card">
+        <h3>Perfil y avisos</h3>
+        <label class="field-label" for="inpPilot">Nombre del piloto</label>
+        <input type="text" id="inpPilot" placeholder="Piloto" maxlength="20">
+
+        <div class="toggle-row"><label for="chkBeeps">Pitidos</label><input type="checkbox" id="chkBeeps" checked></div>
+        <div class="toggle-row"><label for="chkVoice">Voz (cantar tiempos)</label><input type="checkbox" id="chkVoice" checked></div>
+        <div class="toggle-row no-border"><label for="chkVoiceDelta">Decir diferencia con el récord</label><input type="checkbox" id="chkVoiceDelta"></div>
+
+        <button id="btnTestAudio" class="btn btn-audio">🔊 Probar audio</button>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

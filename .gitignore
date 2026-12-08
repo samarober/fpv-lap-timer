@@ -1,0 +1,11 @@
+# PlatformIO
+.pio/
+.vscode/
+# Credenciales locales
+firmware/include/secrets.h
+# Python
+__pycache__/
+*.pyc
+.venv/
+# Datos de calibración en bruto (sube sólo los que documentes)
+*.csv
