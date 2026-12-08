@@ -1,178 +1,186 @@
 <div align="center">
 
-# ⏱️ Helicrono — FPV Lap Timer DIY
+# ⏱️ Helicrono — DIY FPV Lap Timer
 
-**Cronómetro de vueltas para drones FPV con ESP32: detecta el paso del dron por la señal de vídeo de 5.8 GHz y canta los tiempos en voz alta en tu móvil.**
+**English** · [Español](README.es.md)
+
+**An ESP32 lap timer for FPV drones: it detects each gate pass from the drone's own 5.8 GHz video signal and calls out your lap times on your phone.**
 
 [![build](https://github.com/samarober/fpv-lap-timer/actions/workflows/build.yml/badge.svg)](https://github.com/samarober/fpv-lap-timer/actions/workflows/build.yml)
 ![ESP32](https://img.shields.io/badge/ESP32-Arduino%20%7C%20FreeRTOS-E7352C?logo=espressif&logoColor=white)
 ![PlatformIO](https://img.shields.io/badge/PlatformIO-orange?logo=platformio&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
-<img src="docs/images/demo-v1-flight-test.gif" height="420" alt="Prueba de vuelo: las vueltas aparecen en el móvil en tiempo real">
+<img src="docs/images/demo-v1-flight-test.gif" height="420" alt="Flight test: laps show up on the phone in real time">
 &nbsp;
-<img src="docs/images/ui-timing.png" height="420" alt="Interfaz de cronometraje">
+<img src="docs/images/ui-timing.png" height="420" alt="Timing screen">
 &nbsp;
-<img src="docs/images/ui-calibration.png" height="420" alt="Osciloscopio RSSI y calibración">
+<img src="docs/images/ui-calibration.png" height="420" alt="RSSI scope and calibration">
 
 </div>
 
 ---
 
-## 🎯 El problema
+> 🌐 The web interface is in Spanish (its voice reads lap times in Spanish too), and so are the detailed docs in `docs/` and `hardware/`.
+> The code comments are mostly in Spanish as well. Translations are welcome as pull requests!
 
-Para entrenar vueltas con un whoop o un cinewhoop necesitas saber tus tiempos, pero:
+## 🎯 The problem
 
-- Los sistemas de cronometraje de carreras son **caros** o están pensados para **varios nodos y pilotos**.
-- Los transpondedores (IR/RF) implican **montar hardware extra en cada dron**.
-- Vuelas con **gafas FPV puestas**: no puedes mirar una pantalla, necesitas **oír** el tiempo.
+When you practice laps with a whoop or a cinewhoop you want to know your times, but:
 
-## 💡 La solución
+- Race timing systems are **expensive**, or built for **multiple nodes and pilots**.
+- Transponders (IR/RF) mean **extra hardware on every drone**.
+- You fly **wearing FPV goggles**: you can't look at a screen, you need to **hear** your time.
 
-- **Sin nada en el dron.** El cronómetro escucha el **vídeo analógico de 5.8 GHz** que el dron ya emite.
-  Cuando pasa por la puerta, la intensidad de señal (RSSI) hace un pico, y ese pico marca la vuelta.
-- **Sin instalar apps.** El ESP32 crea su propia red WiFi y sirve una **web móvil** con los datos en tiempo real por WebSocket.
-- **Pensado para volar con gafas.** **Voz en español** que canta cada tiempo, **pitidos** distintos para vuelta y récord, y anuncio de salida.
-- **Hardware reutilizado.** La parte de RF es la **placa de un monitor FPV**, con su receptor, selector de canal y antena. Sólo hacen falta **2 cables** al ESP32.
+## 💡 The solution
 
-## ✨ Funcionalidades
+- **Nothing on the drone.** The timer listens to the **5.8 GHz analog video** the drone already transmits.
+  When it flies through the gate, the signal strength (RSSI) peaks, and that peak marks the lap.
+- **No app to install.** The ESP32 runs its own WiFi access point and serves a **mobile web app** with real-time data over WebSocket.
+- **Built for flying with goggles.** A **voice** reads out every lap time, there are different **beeps** for a lap and a personal best, and a start announcement.
+- **Recycled hardware.** The RF side is the **board from an FPV monitor**, with its receiver, channel selector and antenna. Only **2 wires** go to the ESP32.
 
-| Cronometraje | Calibración | Avisos |
+## ✨ Features
+
+| Timing | Calibration | Alerts |
 |---|---|---|
-| Última vuelta con diferencia frente al récord | **Osciloscopio RSSI** en vivo con autoescala | 🔊 Pitido por vuelta (Web Audio API) |
-| **Récord absoluto** entre mangas | Umbrales de **entrada/salida** (histéresis) en vivo | 🎺 Arpegio especial al batir el récord |
-| Media, consistencia y tiempo de vuelo | Tiempo mínimo de vuelta y retardo anti-dobles | 🗣️ Tiempos cantados en español (Web Speech API) |
-| Mangas, medallas 🥇🥈🥉 y **exportación CSV** | Ajustes **guardados en el ESP32** y sincronizados entre móviles | 📢 "Salida" al iniciar el crono |
-| Historial persistente (sobrevive a recargas) | Indicador de pico para calibrar | Modo claro automático a pleno sol |
+| Last lap with delta to your best | Live **RSSI scope** with auto-scaling | 🔊 Lap beep (Web Audio API) |
+| **All-time best** across heats | Live **enter/exit** thresholds (hysteresis) | 🎺 Special arpeggio for a new best |
+| Average, consistency and flight time | Minimum lap time and double-count protection | 🗣️ Lap times read aloud (Web Speech API) |
+| Heats, 🥇🥈🥉 medals and **CSV export** | Settings **stored on the ESP32** and synced across phones | 📢 Start announcement |
+| Lap history survives page reloads | Peak hold for calibration | Automatic light mode for direct sunlight |
 
-## 🏗️ Arquitectura
+## 🏗️ Architecture
 
 ```mermaid
 flowchart LR
-    VTX["📡 Dron<br/>VTX 5.8 GHz"] -.RF.-> RX["Receptor 5.8 GHz<br/>(placa monitor FPV)"]
-    RX -- RSSI analógico --> ADC
+    VTX["📡 Drone<br/>5.8 GHz VTX"] -.RF.-> RX["5.8 GHz receiver<br/>(FPV monitor board)"]
+    RX -- analog RSSI --> ADC
     subgraph ESP32
-        ADC["ADC1 · GPIO34<br/>250 Hz"] --> F["Media móvil"] --> D["LapDetector<br/>histéresis + pico"]
-        D -- cola FreeRTOS --> N["Servidor<br/>HTTP + WebSocket"]
+        ADC["ADC1 · GPIO34<br/>250 Hz"] --> F["Moving average"] --> D["LapDetector<br/>hysteresis + peak"]
+        D -- FreeRTOS queue --> N["HTTP + WebSocket<br/>server"]
     end
-    N <-- JSON --> UI["📱 Web móvil"]
-    UI --> A["🔊 Voz + pitidos"]
+    N <-- JSON --> UI["📱 Mobile web app"]
+    UI --> A["🔊 Voice + beeps"]
 ```
 
-- **Muestreo en tiempo real desacoplado de la red.** Una tarea FreeRTOS fija en el core 1 lee el ADC cada 4 ms con `vTaskDelayUntil`.
-  Los eventos de vuelta llegan a la capa de red por una cola, así que el WiFi no afecta a la medida.
-- **El detector de vueltas es C++ puro** (`lib/LapDetector`), sin dependencias de Arduino y **con tests unitarios** que se ejecutan en el PC.
-  El futuro nodo ESP-NOW lo reutilizará tal cual.
-- **El ESP32 es la fuente de verdad** de la calibración, que se guarda en NVS. La web es una SPA ligera en módulos ES servida desde LittleFS.
+- **Real-time sampling, decoupled from the network.** A FreeRTOS task pinned to core 1 reads the ADC every 4 ms with `vTaskDelayUntil`.
+  Lap events reach the network layer through a queue, so WiFi load never affects the measurement.
+- **The lap detector is plain C++** (`lib/LapDetector`), with no Arduino dependencies and **unit tests that run on your PC**.
+  The future ESP-NOW gate node will reuse it unchanged.
+- **The ESP32 is the source of truth** for calibration, which it stores in NVS. The web app is a lightweight single-page app
+  built from ES modules and served from LittleFS.
 
-Más detalle: [docs/architecture.md](docs/architecture.md) · [protocolo WebSocket](docs/websocket-protocol.md)
+More detail (Spanish): [docs/architecture.md](docs/architecture.md) · [WebSocket protocol](docs/websocket-protocol.md)
 
 ## 🔌 Hardware
 
-| Componente | Detalle |
+| Part | Details |
 |---|---|
-| Microcontrolador | ESP32 DevKit 30 pines (ESP-WROOM-32) |
-| Receptor | Placa de monitor FPV 5.8 GHz (`AV3002`) con módulo RX blindado |
-| Conexión | **Pin 6 del módulo (RSSI) → GPIO34** (ADC1, atenuación 11 dB) · **GND común** (blindaje del módulo) |
-| Alimentación | Independiente: ESP32 y placa receptora, cada uno por su USB |
-| Refrigeración | Ventilador en la caja: el módulo receptor se calentaba en uso continuo |
-| Probado con | BETAFPV Air65 II (whoop de 65 mm) en interior |
+| Microcontroller | ESP32 DevKit, 30 pins (ESP-WROOM-32) |
+| Receiver | 5.8 GHz FPV monitor board (`AV3002`) with a shielded RX module |
+| Wiring | **Module pin 6 (RSSI) → GPIO34** (ADC1, 11 dB attenuation) · **common GND** (module shield) |
+| Power | Separate supplies: the ESP32 and the receiver board each have their own USB |
+| Cooling | A fan in the enclosure, because the receiver module got hot during continuous use |
+| Tested with | BETAFPV Air65 II (65 mm whoop), indoors |
 
-<img src="docs/images/rx-module-pinout-annotated.jpg" width="280" alt="Pines del módulo receptor"> <img src="docs/images/esp32-wiring-overview.jpg" width="280" alt="Cableado ESP32"> <img src="docs/images/enclosure-prototype.jpg" width="200" alt="Prototipo en caja con ventilador">
+<img src="docs/images/rx-module-pinout-annotated.jpg" width="280" alt="Receiver module pins"> <img src="docs/images/esp32-wiring-overview.jpg" width="280" alt="ESP32 wiring"> <img src="docs/images/enclosure-prototype.jpg" width="200" alt="Prototype enclosure with fan">
 
-Medido con el multímetro: **RSSI ≈ 0,38 V con el dron apagado o lejos**, bien dentro del rango del ADC.
+Measured with a multimeter: **RSSI ≈ 0.38 V with the drone off or far away**, well within the ADC range.
 
-¿Por qué GPIO34? Pertenece al **ADC1**, que sigue funcionando con el WiFi activo (el ADC2 no). Además es un pin
-sólo de entrada y sin resistencias de pull, perfecto para una señal analógica.
-Conexionado completo y precauciones: [hardware/pinout.md](hardware/pinout.md) · [lista de materiales](hardware/bom.md)
+Why GPIO34? It belongs to **ADC1**, which keeps working while WiFi is on (ADC2 doesn't). It is also an input-only
+pin with no pull resistors, which suits an analog signal.
+Full wiring and precautions (Spanish): [hardware/pinout.md](hardware/pinout.md) · [bill of materials](hardware/bom.md)
 
-## 📶 Detección y calibración del RSSI
+## 📶 RSSI detection and calibration
 
 ```mermaid
 stateDiagram-v2
     direction LR
     [*] --> Idle
-    Idle --> InGate: rssi > entrada
-    InGate --> Exiting: rssi < salida
-    Exiting --> InGate: rebote
-    Exiting --> Idle: retardo cumplido → ¡vuelta!
+    Idle --> InGate: rssi > enter
+    InGate --> Exiting: rssi < exit
+    Exiting --> InGate: bounce
+    Exiting --> Idle: delay elapsed → lap!
 ```
 
-- **Histéresis** (dos umbrales) en lugar de uno solo: el ruido alrededor del umbral no genera detecciones dobles.
-- El tiempo se mide **en el pico de señal**, no en el cruce del umbral, así que la vuelta casi no depende de dónde pongas el umbral.
-- **Media móvil** de 32 muestras (~128 ms). Su retardo es el mismo en cada pase y se cancela al calcular la vuelta.
-- **Tiempo mínimo de vuelta** y **retardo de salida** filtran los rebotes por multipath.
+- **Hysteresis** (two thresholds instead of one): noise around a single threshold can't trigger double counts.
+- The lap is timed **at the signal peak**, not at the threshold crossing, so lap times barely depend on where you set the threshold.
+- **Moving average** over 32 samples (~128 ms). Its delay is the same on every pass, so it cancels out in the lap time.
+- **Minimum lap time** and **exit delay** filter out multipath bounces.
 
-Guía paso a paso y datos medidos: [docs/rssi-calibration.md](docs/rssi-calibration.md)
+Step-by-step guide and measured data (Spanish): [docs/rssi-calibration.md](docs/rssi-calibration.md)
 
-## 🚀 Puesta en marcha
+## 🚀 Getting started
 
-Requisitos: [PlatformIO](https://platformio.org/) (CLI o extensión de VS Code).
+Requirements: [PlatformIO](https://platformio.org/) (CLI or VS Code extension).
 
 ```bash
 git clone https://github.com/samarober/fpv-lap-timer.git
 cd fpv-lap-timer/firmware
-cp include/secrets.example.h include/secrets.h   # nombre y clave de la WiFi
+cp include/secrets.example.h include/secrets.h   # WiFi name and password
 pio run -t upload       # firmware
-pio run -t uploadfs     # interfaz web (LittleFS)
+pio run -t uploadfs     # web interface (LittleFS)
 ```
 
-1. Conéctate con el móvil a la WiFi del cronómetro y abre **http://192.168.4.1**.
-2. Pulsa **"Toca para activar audio y voz"**: los navegadores móviles lo exigen.
-3. Ve a **Calibración**, sigue la [guía](docs/rssi-calibration.md) y ¡a volar!
+1. Connect your phone to the timer's WiFi and open **http://192.168.4.1**.
+2. Tap **"Toca para activar audio y voz"** (*tap to enable audio and voice*). Mobile browsers require it.
+3. Open the **Calibración** tab, follow the [guide](docs/rssi-calibration.md), and go fly!
 
-> **Estado:** la versión probada en vuelo es la **v0.2** ([`legacy/helicrono_v0.2.ino`](legacy/helicrono_v0.2.ino), Arduino IDE, un solo archivo).
-> La **v0.3** de `firmware/` es una refactorización de esa misma lógica: módulos, tests y correcciones (ver [CHANGELOG](CHANGELOG.md)).
-> Todavía no está validada en vuelo. Si la pruebas, ¡se agradece un issue con tu experiencia!
+> **Status:** the flight-tested version is **v0.2** ([`legacy/helicrono_v0.2.ino`](legacy/helicrono_v0.2.ino), a single Arduino IDE sketch).
+> **v0.3** in `firmware/` refactors that same logic into modules, with tests and fixes (see the [CHANGELOG](CHANGELOG.md)).
+> It hasn't been flight-tested yet. If you try it, please open an issue and tell me how it went!
 
-**Desarrollar la web sin hardware:** `python tools/mock_server.py` simula el ESP32 con el mismo protocolo.
+**Work on the web app without hardware:** `python tools/mock_server.py` simulates the ESP32 using the same protocol.
 **Tests:** `pio test -e native`.
 
-## 🧠 Problemas reales y lo que aprendí
+## 🧠 Real problems and lessons learned
 
-| Problema | Solución |
+| Problem | Solution |
 |---|---|
-| Un paso por la puerta contaba **dos vueltas** (rebotes de señal) | Umbral único → **histéresis**, retardo de salida y tiempo mínimo de vuelta |
-| **Poco margen de señal** en las primeras pruebas (suelo ~920, pico ~1090) | Filtro de media móvil, osciloscopio en vivo y calibración guiada |
-| El **audio y la voz no sonaban** en el móvil | Política de autoplay: desbloqueo con un toque del usuario |
-| El TTS en español **se atascaba** leyendo "12.3" | Coma decimal y voz `es-ES` elegida explícitamente |
-| Un segundo móvil **pisaba la calibración** | El ESP32 es la fuente de verdad, guarda en NVS y sincroniza a todos los clientes |
-| Variables compartidas entre el callback del WebSocket y `loop()` | Tarea dedicada, cola FreeRTOS, `std::atomic` y `portMUX` |
+| A single gate pass counted as **two laps** (signal bounces) | Single threshold → **hysteresis**, exit delay and minimum lap time |
+| **Very little signal margin** in early tests (floor ~920, peak ~1090) | Moving-average filter, live scope and guided calibration |
+| **Audio and voice stayed silent** on the phone | Browser autoplay policy: unlock them with a user tap |
+| Spanish text-to-speech **stalled** on "12.3" | Decimal comma and an explicitly chosen `es-ES` voice |
+| Opening the app on a second phone **overwrote the calibration** | The ESP32 is the source of truth: it stores settings in NVS and syncs every client |
+| Variables shared between the WebSocket callback and `loop()` | Dedicated task, FreeRTOS queue, `std::atomic` and `portMUX` |
 
-Todos los casos, con detalle: [docs/troubleshooting.md](docs/troubleshooting.md)
+Every case in detail (Spanish): [docs/troubleshooting.md](docs/troubleshooting.md)
 
 ## 🗺️ Roadmap
 
-- [x] Prototipo de un nodo con web en tiempo real
-- [x] Histéresis, mangas, CSV, voz y récords
-- [x] Refactor: PlatformIO, módulos, tests, CI, NVS
-- [ ] Gráfica de calibración con datos reales
-- [ ] **Dos nodos con ESP-NOW**: puerta (sensor) + estación base (web). [Diseño](docs/roadmap-espnow.md)
-- [ ] Caja compacta para el nodo puerta y alimentación por batería
-- [ ] Varios pilotos/canales
+- [x] Single-node prototype with a real-time web app
+- [x] Hysteresis, heats, CSV export, voice and personal bests
+- [x] Refactor: PlatformIO, modules, tests, CI, NVS
+- [ ] Calibration chart from real flight data
+- [ ] **Two nodes over ESP-NOW**: gate (sensor) + base station (web). [Design](docs/roadmap-espnow.md)
+- [ ] Compact enclosure for the gate node, battery powered
+- [ ] Multiple pilots/channels
+- [ ] English UI and voice
 
-## 📁 Estructura
+## 📁 Repository layout
 
 ```
-firmware/        Proyecto PlatformIO
-  src/main.cpp     Tareas, servidor web, protocolo
-  lib/             LapDetector y RssiFilter (C++ puro, testeable)
-  data/            Interfaz web (HTML, CSS, módulos JS)
-  test/            Tests unitarios (Unity, entorno native)
-hardware/        Conexionado y lista de materiales
-docs/            Arquitectura, protocolo, calibración, troubleshooting, roadmap
-tools/           Servidor simulado, logger y gráficas de RSSI
+firmware/        PlatformIO project
+  src/main.cpp     Tasks, web server, protocol
+  lib/             LapDetector and RssiFilter (plain C++, testable)
+  data/            Web interface (HTML, CSS, JS modules)
+  test/            Unit tests (Unity, native environment)
+hardware/        Wiring and bill of materials
+docs/            Architecture, protocol, calibration, troubleshooting, roadmap
+tools/           Mock server, RSSI logger and plotting
+legacy/          Original v0.2 Arduino sketch
 ```
 
-## 🙏 Referencias
+## 🙏 Credits
 
-Inspirado en proyectos de cronometraje FPV por RSSI de código abierto, como RotorHazard y Delta5.
-Este proyecto es una implementación propia y simplificada para entrenar con un solo piloto.
+Inspired by open-source RSSI-based FPV timing projects such as RotorHazard and Delta5.
+This project is my own simplified implementation, built for solo practice.
 
-## 📄 Licencia
+## 📄 License
 
-[MIT](LICENSE): úsalo, cópialo y mejóralo libremente. Los issues y pull requests son bienvenidos.
+[MIT](LICENSE): use it, copy it and improve it freely. Issues and pull requests are welcome.
 
 ---
 
-Hecho por **Roberto Samaniego** · [@samarober](https://github.com/samarober)
+Made by **Roberto Samaniego** · [@samarober](https://github.com/samarober)
