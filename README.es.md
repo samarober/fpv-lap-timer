@@ -143,6 +143,24 @@ pio run -t uploadfs     # interfaz web (LittleFS)
 
 Todos los casos, con detalle: [docs/troubleshooting.md](docs/troubleshooting.md)
 
+## ⚠️ Limitaciones
+
+Es un **cronómetro de entrenamiento para un solo piloto**, no un sistema de cronometraje de carreras. Conviene conocer sus límites antes de montarlo:
+
+- **Circuitos con puertas muy juntas.** El RSSI sube siempre que el dron está cerca de la antena, no solo cuando cruza la puerta.
+  En circuitos compactos de whoop, otros tramos pueden pasar lo bastante cerca como para generar **vueltas falsas**. La histéresis y el tiempo
+  mínimo de vuelta reducen las detecciones dobles, pero no pueden distinguir puertas que están físicamente demasiado cerca. Coloca el cronómetro
+  donde el circuito pase lejos de otros tramos; una antena direccional o un blindaje ayudan a estrechar la zona de detección.
+- **Un piloto, un canal.** Hay un único receptor, sintonizado con el botón de canal de la placa del monitor. No admite varios pilotos a la vez.
+- **Solo vídeo analógico.** Se ha diseñado y probado únicamente con vídeo analógico de 5.8 GHz. Los sistemas digitales no están probados.
+- **Hay que recalibrar para cada dron y cada sitio.** La potencia del VTX, la antena y el entorno cambian mucho los niveles de RSSI.
+- **Sin validar frente a un cronómetro de referencia.** El muestreo es cada 4 ms, pero no se ha medido la precisión real de los tiempos de vuelta.
+- **El firmware v0.3 aún no se ha probado en vuelo** (ver *Puesta en marcha*). La versión probada en vuelo es el sketch v0.2 de `legacy/`.
+- **Solo en español:** la interfaz web y la voz están en español por ahora.
+- **El historial se guarda en el navegador** (`localStorage`): cada móvil tiene su propia copia de las vueltas.
+
+Para carreras o circuitos muy técnicos, mira cronómetros RSSI de varios nodos como **RotorHazard**, o **apps de cronometraje por cámara**.
+
 ## 🗺️ Roadmap
 
 - [x] Prototipo de un nodo con web en tiempo real

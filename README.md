@@ -147,6 +147,24 @@ pio run -t uploadfs     # web interface (LittleFS)
 
 Every case in detail (Spanish): [docs/troubleshooting.md](docs/troubleshooting.md)
 
+## ⚠️ Limitations
+
+This is a **practice timer for a single pilot**, not a race timing system. Know its limits before you build one:
+
+- **Tight tracks with gates close together.** RSSI rises whenever the drone is near the antenna, not only when it passes through the gate.
+  On compact whoop tracks, other parts of the course can come close enough to trigger **false laps**. Hysteresis and the minimum lap time
+  reduce double counts, but they can't separate gates that are physically too close. Place the timer where the track passes far from other
+  sections; a directional antenna or shielding helps narrow the detection zone.
+- **One pilot, one channel.** There is a single receiver, tuned with the monitor board's channel button. Multiple pilots at once are not supported.
+- **Analog video only.** It has only been designed and tested with 5.8 GHz analog video. Digital systems are untested.
+- **Recalibrate per drone and location.** VTX power, antenna and environment change the RSSI levels a lot.
+- **Not validated against a reference timer.** Sampling runs every 4 ms, but the end-to-end accuracy of the lap times hasn't been measured.
+- **The v0.3 firmware hasn't been flight-tested yet** (see *Getting started*). The flight-tested version is the v0.2 sketch in `legacy/`.
+- **Spanish only:** the web interface and the voice are in Spanish for now.
+- **History lives in the browser** (`localStorage`): each phone keeps its own copy of the laps.
+
+For racing or very technical tracks, look at multi-node RSSI timers such as **RotorHazard**, or at **camera-based lap timing apps**.
+
 ## 🗺️ Roadmap
 
 - [x] Single-node prototype with a real-time web app
